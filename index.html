@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Phrasal Verbs Memory Game | Match verb + sentence</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(135deg, #1b3b4f 0%, #1a2f3a 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', 'Poppins', 'Roboto', sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    /* main container */
+    .game-wrapper {
+      max-width: 1300px;
+      width: 100%;
+      background: rgba(0,0,0,0.2);
+      border-radius: 56px;
+      backdrop-filter: blur(2px);
+      padding: 20px;
+    }
+
+    .memory-panel {
+      background: #fef6e8;
+      border-radius: 48px;
+      overflow: hidden;
+      box-shadow: 0 25px 40px rgba(0,0,0,0.4);
+      transition: all 0.2s;
+    }
+
+    /* header */
+    .game-header {
+      background: #ffc489;
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      border-bottom: 4px solid #e09d42;
+    }
+
+    .game-header h2 {
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 800;
+      background: linear-gradient(145deg, #3e2a1b, #6b4a28);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 20px;
+      background: #2c2822;
+      padding: 6px 18px;
+      border-radius: 60px;
+      color: #ffdd99;
+      font-weight: 700;
+    }
+
+    .stats span {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-left: 6px;
+      color: #ffe1a0;
+    }
+
+    /* board grid */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 16px;
+      padding: 30px 28px;
+      background: #fff5ea;
+    }
+
+    /* карточка */
+    .card {
+      aspect-ratio: 4 / 3;
+      background: transparent;
+      perspective: 800px;
+      cursor: pointer;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+      transform-style: preserve-3d;
+      border-radius: 24px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15);
+    }
+
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card.matched .card-inner {
+      transform: rotateY(180deg);
+      filter: drop-shadow(0 0 6px #6fbf4c);
+    }
+
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      box-sizing: border-box;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    /* лицевая сторона (рубашка) */
+    .card-front {
+      background: linear-gradient(145deg, #ffddb0, #f7bc6c);
+      border: 3px solid #fff1e0;
+      color: #5a3e22;
+      font-size: 1.8rem;
+      transform: rotateY(0deg);
+      font-weight: bold;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    .card-front::after {
+      content: "?";
+      font-size: 3rem;
+      opacity: 0.6;
+      font-weight: 800;
+    }
+
+    /* задняя сторона (контент) */
+    .card-back {
+      background: #ffffffec;
+      transform: rotateY(180deg);
+      border: 2px solid #ffcf8a;
+      color: #2c3e2b;
+      font-size: 0.9rem;
+      line-height: 1.35;
+      text-align: center;
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .verb-card {
+      font-size: 1.2rem;
+      font-weight: 800;
+      background: #ffe2b5;
+      padding: 8px;
+      border-radius: 40px;
+      width: 90%;
+      font-family: 'Courier New', monospace;
+    }
+
+    .sentence-card {
+      font-size: 0.85rem;
+      padding: 6px;
+      font-weight: 500;
+      color: #2d4a2c;
+    }
+
+    .sentence-card strong {
+      color: #c97e2a;
+      background: #fff0db;
+      padding: 2px 6px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    /* сообщения и кнопки */
+    .info-area {
+      background: #ede3d4;
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-top: 2px solid #e2cfb3;
+    }
+
+    .message {
+      background: #3b3328;
+      color: #ffefcf;
+      padding: 8px 18px;
+      border-radius: 50px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .btn-reset {
+      background: #e2a454;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 40px;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: 0.2s;
+      color: #2e241a;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    }
+
+    .btn-reset:hover {
+      background: #ffb45e;
+      transform: scale(0.97);
+    }
+
+    .disabled-click {
+      pointer-events: none;
+    }
+
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 12px;
+      color: #cdc2ad;
+    }
+
+    @media (max-width: 700px) {
+      .memory-grid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 12px;
+        padding: 20px;
+      }
+      .card-back {
+        font-size: 0.75rem;
+      }
+      .verb-card {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game-wrapper">
+  <div class="memory-panel">
+    <div class="game-header">
+      <h2>📖 PHRASAL MEMORY 🧠</h2>
+      <div class="stats">
+        <div>🎯 ПАР: <span id="pairsMatched">0</span> / <span id="totalPairs"></span></div>
+        <div>🔁 ХОДЫ: <span id="moveCount">0</span></div>
+      </div>
+    </div>
+
+    <div id="memoryGrid" class="memory-grid"></div>
+
+    <div class="info-area">
+      <div class="message" id="statusMsg">✨ Открывайте карточки и сопоставляйте глагол с предложением ✨</div>
+      <button class="btn-reset" id="resetGameBtn">🔄 НОВАЯ ИГРА</button>
+    </div>
+    <footer>🎓 Совмести фразовый глагол с примером-предложением. Тренируй модули 1-5 и set/give/take!</footer>
+  </div>
+</div>
+
+<script>
+  // ---------- НАБОР ПАР: ФРАЗОВЫЙ ГЛАГОЛ + ПРЕДЛОЖЕНИЕ (контекст) ----------
+  // Используем глаголы из всех модулей Spotlight 8, 16 пар для оптимальной игры
+  const PAIRS_DATA = [
+    { verb: "get across", sentence: "📢 He tried to get across his idea, but the audience was confused. (донести)" },
+    { verb: "get along with", sentence: "👫 She always gets along with her colleagues; they never argue. (ладить)" },
+    { verb: "get over", sentence: "❤️ It took him months to get over the breakup. (преодолеть)" },
+    { verb: "go through", sentence: "🌪️ They went through a difficult time after losing their job. (переживать)" },
+    { verb: "go off", sentence: "💥 The alarm went off at 6 AM, but nobody woke up. (сработать/испортиться)" },
+    { verb: "go without", sentence: "🥫 During the hike, we had to go without electricity for two days. (обходиться без)" },
+    { verb: "bring up", sentence: "👶 My grandparents brought me up with strict manners. (воспитывать)" },
+    { verb: "bring about", sentence: "🌍 The new law brought about significant changes in the economy. (вызывать)" },
+    { verb: "put off", sentence: "⏰ Don't put off your homework until the last minute! (откладывать)" },
+    { verb: "put on", sentence: "🧥 It's cold outside — put on your jacket! (надевать)" },
+    { verb: "put up with", sentence: "😤 I can't put up with his rudeness any longer. (сносить, терпеть)" },
+    { verb: "call off", sentence: "❌ Due to the storm, they had to call off the match. (отменять)" },
+    { verb: "set aside", sentence: "💰 We set aside some money for a summer trip. (откладывать средства/время)" },
+    { verb: "give up", sentence: "🏋️ Never give up on your dreams, keep going! (сдаваться)" },
+    { verb: "take after", sentence: "👩‍👧 Many say I take after my mother — same eyes and character. (походить)" },
+    { verb: "take off", sentence: "✈️ The plane will take off in twenty minutes. (взлетать / снимать)" }
+  ];
+
+  // Дополнительно: если нужен резерв для более полного охвата — добавим еще 4 пары, чтобы было 20 пар (40 карт)
+  // Я добавлю 4 пары из put, bring, go, чтобы игра была насыщеннее. Всего будет 20 пар (40 карт) - отличный объем.
+  const EXTRA_PAIRS = [
+    { verb: "bring back", sentence: "🎞️ That old song brings back childhood memories. (напоминать)" },
+    { verb: "put away", sentence: "🧸 Please put away your toys before dinner. (убирать)" },
+    { verb: "go after", sentence: "🏃 The police went after the thief immediately. (преследовать)" },
+    { verb: "take up", sentence: "🎨 Last month I decided to take up painting as a hobby. (заниматься)" }
+  ];
+
+  const FULL_PAIRS = [...PAIRS_DATA, ...EXTRA_PAIRS]; // теперь 20 пар -> 40 карточек
+  const TOTAL_PAIRS = FULL_PAIRS.length;
+
+  // Глобальные переменные игры Memory
+  let cardsArray = [];       // массив объектов { id, pairId, type, content, isMatched, isFlipped, element, cardDiv }
+  let cardElements = new Map(); // для быстрого доступа
+  let moveCount = 0;
+  let matchedPairs = 0;
+  let lockBoard = false;      // блокировка при анимации/проверке
+  let firstCard = null;
+  let secondCard = null;
+  let timeoutId = null;
+
+  // DOM элементы
+  const gridContainer = document.getElementById("memoryGrid");
+  const pairsMatchedSpan = document.getElementById("pairsMatched");
+  const totalPairsSpan = document.getElementById("totalPairs");
+  const moveCountSpan = document.getElementById("moveCount");
+  const statusMsgDiv = document.getElementById("statusMsg");
+  const resetBtn = document.getElementById("resetGameBtn");
+
+  // Инициализация / сборка колоды
+  function buildDeck() {
+    const deck = [];
+    for (let i = 0; i < FULL_PAIRS.length; i++) {
+      const pair = FULL_PAIRS[i];
+      // Карточка глагола
+      deck.push({
+        id: Math.random(),
+        pairId: i,
+        type: "verb",
+        content: pair.verb,
+        sentenceText: null,
+        isMatched: false,
+        isFlipped: false,
+      });
+      // Карточка предложения
+      deck.push({
+        id: Math.random(),
+        pairId: i,
+        type: "sentence",
+        content: pair.sentence,
+        verbRef: pair.verb,
+        isMatched: false,
+        isFlipped: false,
+      });
+    }
+    // Перемешивание (Fisher-Yates)
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
+  }
+
+  // Обновить UI: перерисовать всю сетку
+  function renderBoard() {
+    gridContainer.innerHTML = "";
+    cardElements.clear();
+    cardsArray.forEach((card, idx) => {
+      const cardDiv = document.createElement("div");
+      cardDiv.className = "card";
+      if (card.isMatched) cardDiv.classList.add("matched");
+      if (card.isFlipped) cardDiv.classList.add("flipped");
+      cardDiv.setAttribute("data-idx", idx);
+      
+      const inner = document.createElement("div");
+      inner.className = "card-inner";
+      
+      const front = document.createElement("div");
+      front.className = "card-front";
+      const back = document.createElement("div");
+      back.className = "card-back";
+      
+      if (card.type === "verb") {
+        back.innerHTML = `<div class="verb-card">🔹 ${card.content} 🔹</div><div style="margin-top:8px; font-size:0.7rem;">⚡ фразовый глагол</div>`;
+      } else {
+        back.innerHTML = `<div class="sentence-card">📖 ${card.content}</div>`;
+      }
+      
+      inner.appendChild(front);
+      inner.appendChild(back);
+      cardDiv.appendChild(inner);
+      
+      cardDiv.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (lockBoard) return;
+        const idxAttr = parseInt(cardDiv.getAttribute("data-idx"));
+        handleCardClick(idxAttr);
+      });
+      
+      gridContainer.appendChild(cardDiv);
+      card.element = cardDiv;
+      cardElements.set(idx, cardDiv);
+    });
+  }
+
+  // Обновить визуальное состояние карточек (flipped / matched) без перерисовки всей сетки
+  function syncCardVisuals() {
+    cardsArray.forEach((card, idx) => {
+      const el = card.element;
+      if (!el) return;
+      if (card.isMatched) {
+        el.classList.add("matched");
+        el.classList.add("flipped"); // matched всегда показывают лицевую сторону
+      } else {
+        el.classList.remove("matched");
+        if (card.isFlipped) {
+          el.classList.add("flipped");
+        } else {
+          el.classList.remove("flipped");
+        }
+      }
+    });
+  }
+
+  // Проверка на совпадение (по pairId)
+  function checkMatch(cardA, cardB) {
+    return (cardA.pairId === cardB.pairId);
+  }
+
+  // Действие после несовпадения: перевернуть обратно
+  function resetUnmatched() {
+    lockBoard = true;
+    timeoutId = setTimeout(() => {
+      if (firstCard && !firstCard.isMatched) {
+        firstCard.isFlipped = false;
+        syncCardVisuals();
+      }
+      if (secondCard && !secondCard.isMatched) {
+        secondCard.isFlipped = false;
+        syncCardVisuals();
+      }
+      firstCard = null;
+      secondCard = null;
+      lockBoard = false;
+      // проверить окончание игры после возможного изменения
+      checkGameComplete();
+    }, 800);
+  }
+
+  // Обработка клика
+  function handleCardClick(idx) {
+    if (lockBoard) return;
+    const currentCard = cardsArray[idx];
+    if (!currentCard || currentCard.isMatched) return;
+    // если карта уже открыта и не совпала с ожиданием (уже flipped)
+    if (currentCard.isFlipped) return;
+
+    // если есть ожидание таймера - блокируем
+    if (firstCard && secondCard) return; 
+
+    // Переворачиваем текущую карточку
+    currentCard.isFlipped = true;
+    syncCardVisuals();
+
+    // Если это первая открытая карта
+    if (firstCard === null) {
+      firstCard = currentCard;
+      return;
+    }
+    
+    // Если вторая карта и она же первая (клик по той же) — игнорируем
+    if (firstCard === currentCard) return;
+
+    // Вторая карта
+    secondCard = currentCard;
+    moveCount++;
+    moveCountSpan.innerText = moveCount;
+    
+    // Проверяем совпадение
+    const isMatch = checkMatch(firstCard, secondCard);
+    
+    if (isMatch) {
+      // Успешная пара
+      firstCard.isMatched = true;
+      secondCard.isMatched = true;
+      matchedPairs++;
+      pairsMatchedSpan.innerText = matchedPairs;
+      statusMsgDiv.innerHTML = "✅ Отлично! Найдена пара! +1 очко!";
+      // Оставляем карты перевернутыми (matched стиль)
+      syncCardVisuals();
+      firstCard = null;
+      secondCard = null;
+      checkGameComplete();
+      // разблокировка уже false, lock не нужен
+    } else {
+      statusMsgDiv.innerHTML = "❌ Не совпадает. Запомните расположение!";
+      resetUnmatched();
+    }
+    // После каждого хода проверяем победу
+  }
+
+  function checkGameComplete() {
+    if (matchedPairs === TOTAL_PAIRS) {
+      statusMsgDiv.innerHTML = `🏆 ПОБЕДА! 🏆 Вы завершили игру за ${moveCount} ходов. Нажмите "НОВАЯ ИГРА" для тренировки! 🎉`;
+      lockBoard = true; // блокируем дальнейшие клики
+      if (timeoutId) clearTimeout(timeoutId);
+    } else {
+      if (!lockBoard && matchedPairs !== TOTAL_PAIRS) {
+        // обычное состояние
+        if (firstCard === null && secondCard === null) {
+          // можно дополнительно
+        }
+      }
+    }
+  }
+
+  // Полный сброс игры
+  function resetGame() {
+    // очистить таймер, если активен
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+    // сбросить глобальные переменные
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+    moveCount = 0;
+    matchedPairs = 0;
+    moveCountSpan.innerText = "0";
+    pairsMatchedSpan.innerText = "0";
+    statusMsgDiv.innerHTML = "🃏 Новая игра! Сопоставьте глаголы с примерами. Удачи!";
+    
+    // построить новую колоду (перемешанную)
+    const newDeck = buildDeck();
+    cardsArray = newDeck;
+    renderBoard();     // полностью пересоздаем DOM и привязываем события
+    // перепривязать элементы в cardsArray после рендера
+    cardsArray.forEach((card, idx) => {
+      const el = cardElements.get(idx);
+      if (el) card.element = el;
+    });
+  }
+
+  // установка количества пар в UI
+  function setTotalPairsDisplay() {
+    totalPairsSpan.innerText = TOTAL_PAIRS;
+  }
+
+  // Инициализация игры
+  function initGame() {
+    setTotalPairsDisplay();
+    resetGame(); // строит новую колоду и рендерит
+    resetBtn.addEventListener("click", () => {
+      if (timeoutId) clearTimeout(timeoutId);
+      resetGame();
+    });
+  }
+
+  // старт
+  initGame();
+</script>
+</body>
+</html>
